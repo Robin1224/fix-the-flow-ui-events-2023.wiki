@@ -182,6 +182,7 @@ Daarna wil ik alle elementen op de pagina verbergen, zodat alleen de canvas met 
 
 ## Stap 3: De physics engine (MatterJS)
 
+```js
 const createMatterEngine = () => {
   // Let future functions know that the engine exists
   engineExists = true;
@@ -300,6 +301,7 @@ const createObjectFromSelector = (selector, spriteName) => {
 
   return object;
 };
+```
 
 Nu komt het lastige deel: de physics engine.
 
@@ -318,4 +320,46 @@ Het aanmaken van de physics engine heeft een aantal stappen:
 Wanneer ik de engine aanmaak, wil ik ervoor zorgen dat ik in de toekomst ook weet dat deze nu bestaat. Daarom is het eerste wat ik doe wederom het updaten van een variabel die dit bijhoudt.
 
 ### 2. Module aliases
+
+```js
+  // module aliases
+  var Engine = Matter.Engine;
+  var Render = Matter.Render;
+  var Runner = Matter.Runner;
+  var Bodies = Matter.Bodies;
+  var Composite = Matter.Composite;
+```
+
+Ten eerste maak ik variabelen aan die gelijk staan aan de Matter functies die ik van plan ben te gebruiken. Matter heeft dit nodig om te weten welke functies wel geïnitialiseerd moeten worden, en welke functies het niet hoeft te initialiseren. Ook maakt dit het makkelijker om vervolgens de verschillende functies aan te roepen.
+
+### 3. Engine & Renderer
+
+```js
+  // create an engine
+  var engine = Engine.create();
+
+  // create a renderer
+  var render = Render.create({
+    element: document.body,
+    engine: engine,
+    options: {
+      wireframes: false,
+      height: window.innerHeight,
+      width: window.innerWidth,
+      pixelRatio: 1,
+      background: "#050840",
+    },
+  });
+```
+
+De volgende stap is om een engine te initialiseren. De engine is uiteindelijk de functie die alle simulaties uitvoert. Deze engine geef ik vervolgens als argument mee aan de volgende functie die ik aanroep; de renderer.
+
+Het is de taak van de renderer om alle berekeningen en informatie van de engine te lezen, en dit vervolgens om te zetten naar een visueel wat getoond kan worden op het scherm. We geven de renderer een aantal opties mee om ervoor te zorgen dat de simulatie er uiteindelijk juist uitziet.
+
+* `element: document.body` - zet het canvas element waar de engine in komt direct in de document body
+* `engine: engine` - gebruik de engine die we net aangemaakt hebben
+* `wireframes: false` - render de sprites van de objecten, niet alleen de outlines (staat op true by default)
+* `height: window.innerHeight`, `width: window.innerWidth` - zorg ervoor dat de simulatie het hele scherm omvat
+* `pixelRatio: 1` - gebruik de native resolutie van het scherm
+* `background: "#050840"` - zet een kleur voor de achtergrond van de simulatie (zelfde kleur als de website achtergrond)
 
