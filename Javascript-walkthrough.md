@@ -11,7 +11,7 @@ De shake interaction heeft een aantal stappen die het afloopt om goed te werken:
 Ik kwam er al snel achter dat je op iOS toestemming nodig hebt van de gebruiker om de sensors van de telefoon te kunnen gebruiken. Hiervoor maak ik een nieuwe functie aan, die ik vervolgens aanroep met de knop onderaan de pagina.
 
 ```js
-const  permission = () => {
+const permission = () => {
   if (
     typeof DeviceMotionEvent !== "undefined" &&
     typeof DeviceMotionEvent.requestPermission === "function"
