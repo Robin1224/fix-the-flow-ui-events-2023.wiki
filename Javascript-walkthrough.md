@@ -2,7 +2,7 @@
 
 De shake interaction heeft een aantal stappen die het afloopt om goed te werken:
 1. [Toestemming voor sensors aanvragen](https://github.com/Robin1224/fix-the-flow-ui-events-2023/wiki/Javascript-walkthrough#stap-1-toestemming-voor-sensors)
-2. Luisteren naar het `devicemotion` event, wachtend tot je de telefoon schudt
+2. [Luisteren naar het devicemotion event, wachtend tot je de telefoon schudt](https://github.com/Robin1224/fix-the-flow-ui-events-2023/wiki/Javascript-walkthrough#stap-2-luisteren-naar-devicemotion-events)
 3. Zodra je de telefoon schudt, een `MatterJS` physics engine initialiseren
 4. Alle elementen verbergen, en in plaats daarvan de physics simulatie tonen
 
@@ -179,3 +179,143 @@ Als dit het geval is, betekent het dat de telefoon genoeg bewogen is, en dus is 
 Ten eerste kijk ik of er al een engine is geinitialiseerd. Dit wil ik namelijk maar 1 keer doen. Als dit niet het geval is, betekent het dus dat ik een engine kan initialiseren, waarvoor ik dan mijn `createMatterEngine` functie call.
 
 Daarna wil ik alle elementen op de pagina verbergen, zodat alleen de canvas met de physics engine te zien is. Dit doe ik simpelweg door al deze elementen te selecteren (dit geeft mij een nodeList object), en vervolgens op dit object te itereren met een loop, waarbij ik voor iedere entry in dit object (oftewel ieder HTML element in de lijst) een css class `"hidden"` toevoeg, wat `display: hidden !important` heeft in de stylesheet.
+
+## Stap 3: De physics engine (MatterJS)
+
+const createMatterEngine = () => {
+  // Let future functions know that the engine exists
+  engineExists = true;
+
+  // module aliases
+  var Engine = Matter.Engine;
+  var Render = Matter.Render;
+  var Runner = Matter.Runner;
+  var Bodies = Matter.Bodies;
+  var Composite = Matter.Composite;
+
+  // create an engine
+  var engine = Engine.create();
+
+  // create a renderer
+  var render = Render.create({
+    element: document.body,
+    engine: engine,
+    options: {
+      wireframes: false,
+      height: window.innerHeight,
+      width: window.innerWidth,
+      pixelRatio: 1,
+      background: "#050840",
+    },
+  });
+
+  var totalObjects = [];
+
+  // create objects
+  totalObjects.push(createObjectFromSelector("header>h1", "event-text"));
+  totalObjects.push(createObjectFromSelector("header>span", "event-description"));
+
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(1)", "frontend"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(2)", "design"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(3)", "and"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(4)", "development"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(5)", "sprint-5"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(6)", "fix"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(7)", "the"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(8)", "flow"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(9)", "user"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(10)", "interface"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(11)", "events"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(12)", "interaction"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(13)", "user-flow"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(14)", "wireflow"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(15)", "feedback"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(16)", "feedforward"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(17)", "labels"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(18)", "states"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(19)", "navigation"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(20)", "code"));
+
+  // Creating ground plane
+  totalObjects.push(
+    Bodies.rectangle(
+      window.innerWidth / 2,
+      window.innerHeight,
+      window.innerWidth,
+      1,
+      { isStatic: true }
+    )
+  );
+
+  // Left wall
+  totalObjects.push(
+    Bodies.rectangle(0, window.innerHeight / 2, 1, window.innerHeight, {
+      isStatic: true,
+    })
+  );
+
+  // Right wall
+  totalObjects.push(
+    Bodies.rectangle(
+      window.innerWidth,
+      window.innerHeight / 2,
+      1,
+      window.innerHeight,
+      { isStatic: true }
+    )
+  );
+
+  // add all of the bodies to the world
+  Composite.add(
+    engine.world,
+    totalObjects
+  );
+
+  // run the renderer
+  Render.run(render);
+
+  // create runner
+  var runner = Runner.create();
+
+  // run the engine
+  Runner.run(runner, engine);
+};
+
+const createObjectFromSelector = (selector, spriteName) => {
+  const el = document.querySelector(selector);
+  var { x, y, width, height } = el.getBoundingClientRect();
+
+  x += width / 2;
+  y += height / 2;
+
+  const object = Matter.Bodies.rectangle(x, y, width, height, {
+    render: {
+      sprite: {
+        texture: `assets/sprites/${spriteName}.png`,
+        xScale: 0.5,
+        yScale: 0.5,
+      },
+    },
+  });
+
+  return object;
+};
+
+Nu komt het lastige deel: de physics engine.
+
+Voor het simuleren van zwaartekracht heb ik een library gebruikt genaamd MatterJS. Dit wordt vaak gebruikt bij het maken van games, maar was ook perfect voor het maken van de zwaartekracht simulatie. 
+
+```js
+var Matter = require("matter-js");
+```
+
+Om een third party library te kunnen gebruiken, heb ik ervoor gekozen om te werken met een bundler. Ik heb gebruik gemaakt van Browserify, zodat ik vervolgens de MatterJS engine kon installeren via NPM. Deze importeer ik vervolgens bovenaan het JS bestand met de CommonJS syntax. Dit betekent dat ik MatterJS nu kan gebruiken door middel van het Matter variabel.
+
+Het aanmaken van de physics engine heeft een aantal stappen:
+
+### 1. Update `engineExists`
+
+Wanneer ik de engine aanmaak, wil ik ervoor zorgen dat ik in de toekomst ook weet dat deze nu bestaat. Daarom is het eerste wat ik doe wederom het updaten van een variabel die dit bijhoudt.
+
+### 2. Module aliases
+
