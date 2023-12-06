@@ -109,19 +109,50 @@ Er is geen ingebouwde manier om te luisteren naar een device shake. Om toch te k
 
 Ten eerste update ik een globaal variabel `shakeListenerExists`. Dit doe ik zodat ik de `devicemotion` listener niet per ongeluk meerdere keren aanmaak.
 
-
 ### 2. Variabelen initialiseren
+
+```js
+// Shake sensitivity (a lower number is more)
+  var sensitivity = 25;
+
+  // Position variables
+  var x1 = 0,
+    y1 = 0,
+    z1 = 0,
+    x2 = 0,
+    y2 = 0,
+    z2 = 0;
+```
 
 Vervolgens maak ik een paar variabelen aan die de functie nodig heeft:
   * `sensitivity` - hoe gevoelig de functie is voor beweging
   * `positions` - om de huidige snelheid en de vorige gemeten snelheid bij te houden
 
-
 ### 3. EventListener aanmaken
+
+```js
+  window.addEventListener(
+    "devicemotion",
+    function (e) {
+      x1 = e.accelerationIncludingGravity.x;
+      y1 = e.accelerationIncludingGravity.y;
+      z1 = e.accelerationIncludingGravity.z;
+    },
+    false
+  );
+```
 
 Daarna maak ik een `eventListener` aan die luistert naar het event `devicemotion`. Iedere keer dat er beweging is, zorgt deze eventlistener er dan voor dat de snelheid van de sensors in de eerder gemaakte positie variabelen gezet worden.
 
 ### 4. Constant verschil tussen huidige en eerdere snelheid vergelijken met sensitivity
+
+```js
+  setInterval(function () {
+    var change = Math.abs(x1 - x2 + y1 - y2 + z1 - z2);
+    console.log(change);
+
+    if (change > sensitivity) {
+```
 
 De functie die checkt of de telefoon geschud is, staat in een `setInterval` functie. Dit betekent dat het keer op keer wordt uitgevoerd, met een delay tussen iedere call van in dit geval 150 milliseconden. In deze functie bereken ik eerst het verschil tussen de variabelen `x1,y1,z1` (huidige snelheid) en de variabelen `x2,y2,z2` (vorige snelheid). Vervolgens kijk ik of dit verschil groter is dan de sensitivity die ik eerder heb ingesteld. 
 
@@ -129,3 +160,22 @@ Als dit het geval is, betekent het dat de telefoon genoeg bewogen is, en dus is 
 
 ### 5. 2D Physics engine initialiseren en alle elementen verbergen
 
+```js
+      if (!engineExists) {
+        // Make the header text say "Shake!" before we create the engine, otherwise the position will be off
+        document.querySelector("header>span").textContent = "Shake!";
+        // Finally, initialize the engine
+        createMatterEngine();
+      }
+      // Wait for the engine to be created before hiding the elements to avoid a weird bug
+      sleep(100).then(() => {
+        // Hide all elements except for the canvas which contains the physics engine
+        document.querySelectorAll("header, section, h2, button").forEach((el) => {
+          el.classList.toggle("hidden", true);
+        });
+      });
+```
+
+Ten eerste kijk ik of er al een engine is geinitialiseerd. Dit wil ik namelijk maar 1 keer doen. Als dit niet het geval is, betekent het dus dat ik een engine kan initialiseren, waarvoor ik dan mijn `createMatterEngine` functie call.
+
+Daarna wil ik alle elementen op de pagina verbergen, zodat alleen de canvas met de physics engine te zien is. Dit doe ik simpelweg door al deze elementen te selecteren (dit geeft mij een nodeList object), en vervolgens op dit object te itereren met een loop, waarbij ik voor iedere entry in dit object (oftewel ieder HTML element in de lijst) een css class `"hidden"` toevoeg, wat `display: hidden !important` heeft in de stylesheet.
