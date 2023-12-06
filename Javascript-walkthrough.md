@@ -3,8 +3,7 @@
 De shake interaction heeft een aantal stappen die het afloopt om goed te werken:
 1. [Toestemming voor sensors aanvragen](https://github.com/Robin1224/fix-the-flow-ui-events-2023/wiki/Javascript-walkthrough#stap-1-toestemming-voor-sensors)
 2. [Luisteren naar het devicemotion event, wachtend tot je de telefoon schudt](https://github.com/Robin1224/fix-the-flow-ui-events-2023/wiki/Javascript-walkthrough#stap-2-luisteren-naar-devicemotion-events)
-3. Zodra je de telefoon schudt, een `MatterJS` physics engine initialiseren
-4. Alle elementen verbergen, en in plaats daarvan de physics simulatie tonen
+3. [Zodra je de telefoon schudt, een MatterJS physics engine initialiseren](https://github.com/Robin1224/fix-the-flow-ui-events-2023/wiki/Javascript-walkthrough#stap-3-de-physics-engine-matterjs)
 
 ## Stap 1: Toestemming voor sensors
 
@@ -352,7 +351,7 @@ Ten eerste maak ik variabelen aan die gelijk staan aan de Matter functies die ik
   });
 ```
 
-De volgende stap is om een engine te initialiseren. De engine is uiteindelijk de functie die alle simulaties uitvoert. Deze engine geef ik vervolgens als argument mee aan de volgende functie die ik aanroep; de renderer.
+De volgende stap is om een engine te initialiseren. De engine is uiteindelijk de functie die alle simulaties berekent. Deze engine geef ik vervolgens als argument mee aan de volgende functie die ik aanroep; de renderer.
 
 Het is de taak van de renderer om alle berekeningen en informatie van de engine te lezen, en dit vervolgens om te zetten naar een visueel wat getoond kan worden op het scherm. We geven de renderer een aantal opties mee om ervoor te zorgen dat de simulatie er uiteindelijk juist uitziet.
 
@@ -363,3 +362,164 @@ Het is de taak van de renderer om alle berekeningen en informatie van de engine 
 * `pixelRatio: 1` - gebruik de native resolutie van het scherm
 * `background: "#050840"` - zet een kleur voor de achtergrond van de simulatie (zelfde kleur als de website achtergrond)
 
+### 4. Objecten toevoegen aan simulatie
+
+```js
+  var totalObjects = [];
+
+  // create objects
+  totalObjects.push(createObjectFromSelector("header>h1", "event-text"));
+  totalObjects.push(createObjectFromSelector("header>span", "event-description"));
+
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(1)", "frontend"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(2)", "design"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(3)", "and"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(4)", "development"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(5)", "sprint-5"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(6)", "fix"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(7)", "the"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(8)", "flow"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(9)", "user"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(10)", "interface"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(11)", "events"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(12)", "interaction"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(13)", "user-flow"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(14)", "wireflow"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(15)", "feedback"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(16)", "feedforward"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(17)", "labels"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(18)", "states"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(19)", "navigation"));
+  totalObjects.push(createObjectFromSelector("a:nth-of-type(20)", "code"));
+
+  // Creating ground plane
+  totalObjects.push(
+    Bodies.rectangle(
+      window.innerWidth / 2,
+      window.innerHeight,
+      window.innerWidth,
+      1,
+      { isStatic: true }
+    )
+  );
+
+  // Left wall
+  totalObjects.push(
+    Bodies.rectangle(0, window.innerHeight / 2, 1, window.innerHeight, {
+      isStatic: true,
+    })
+  );
+
+  // Right wall
+  totalObjects.push(
+    Bodies.rectangle(
+      window.innerWidth,
+      window.innerHeight / 2,
+      1,
+      window.innerHeight,
+      { isStatic: true }
+    )
+  );
+
+  // add all of the bodies to the world
+  Composite.add(
+    engine.world,
+    totalObjects
+  );
+```
+
+Nu we een engine hebben, en een renderer die er aan gekoppeld is, willen wij objecten toevoegen aan onze simulatie. Eerst maak ik een array aan waar ik deze objecten in zet, om het makkelijker te maken deze straks toe te voegen aan de simulatie. Daarna roep ik voor ieder element een functie aan genaamd createObjectFromSelector om dit proces makkelijker te maken. Deze functie neemt twee argumenten: een selector, en een sprite naam.
+
+Om ervoor te zorgen dat ieder object in de simulatie er uit ziet als de originele elementen, geef ik ze een sprite. Dit is in principe gewoon een foto die aan het element gekoppeld is. Deze sprites heb ik gemaakt door een screenshot te maken van de originele pagina, en vervolgens alle elementen 1 voor 1 uit te knippen & de achtergrond van deze screenshots weg te halen.
+
+Deze screenshots staan allemaal in de assets folder, en om de juiste sprite te koppelen aan het object, geef ik de naam van het bestand dus mee als argument.
+
+```js
+const createObjectFromSelector = (selector, spriteName) => {
+  const el = document.querySelector(selector);
+  var { x, y, width, height } = el.getBoundingClientRect();
+
+  x += width / 2;
+  y += height / 2;
+
+  const object = Matter.Bodies.rectangle(x, y, width, height, {
+    render: {
+      sprite: {
+        texture: `assets/sprites/${spriteName}.png`,
+        xScale: 0.5,
+        yScale: 0.5,
+      },
+    },
+  });
+
+  return object;
+};
+```
+
+De `createObjectFromSelector` functie is vrij simpel. Het zoekt eerst het juiste element op via de selector die we meegegeven hebben aan de functie. Vervolgens gebruikt het de ingebouwde browser functie `getBoundingClientRect` om informatie te krijgen over de positie en de grootte van dit element op het scherm. 
+
+Omdat de `getBoundingClientRect` functie de coördinaten geeft van de hoek linksboven het element, en de Matter object positie juist de coördinaten van het midden van het object nodig heeft, zetten we deze values om door simpelweg de helft van de element hoogte/breedte bij de coördinaten toe te voegen.
+
+Uiteindelijk gebruik ik de `Bodies.rectangle` functie in matter om een nieuw object aan te maken die ik vervolgens kan toevoegen aan de simulatie. Hierbij geef ik de positie en groottes mee die we eerder hebben berekend, zodat de dimensies van het physics object overeen komen met die van het HTML element.
+
+Ten slotte voegen we een sprite toe aan het object, wat gewoon overeenkomt met de sprite naam die we meegeven wanneer we de functie aanroepen. Het daadwerkelijke object geven we dan mee terug, zodat we deze direct aan de totalObjects array kunnen toevoegen.
+
+```js
+  // Creating ground plane
+  totalObjects.push(
+    Bodies.rectangle(
+      window.innerWidth / 2,
+      window.innerHeight,
+      window.innerWidth,
+      1,
+      { isStatic: true }
+    )
+  );
+
+  // Left wall
+  totalObjects.push(
+    Bodies.rectangle(0, window.innerHeight / 2, 1, window.innerHeight, {
+      isStatic: true,
+    })
+  );
+
+  // Right wall
+  totalObjects.push(
+    Bodies.rectangle(
+      window.innerWidth,
+      window.innerHeight / 2,
+      1,
+      window.innerHeight,
+      { isStatic: true }
+    )
+  );
+```
+
+Om ervoor te zorgen dat de objecten niet gewoon uit het scherm vallen, maken we een vloer en muren aan. We zorgen ervoor dat de dimensies van deze objecten overeenkomen met de hoogte en breedte van het scherm, en dat ze gepositioneerd worden aan de randen ervan. We maken geen plafond aan, omdat we willen dat wanneer je de telefoon schudt, ook de objecten boven je viewport naar beneden kunnen vallen. Als we een plafond aanmaken bovenin de viewport, zou het deze elementen blokkeren.
+
+```js
+  // add all of the bodies to the world
+  Composite.add(
+    engine.world,
+    totalObjects
+  );
+```
+
+We hoeven dan alleen nog de Matter functie `Composite.add` te gebruiken om alle objecten in onze `totalObjects` array toe te voegen aan de engine world.
+
+### 5. Runner aanmaken en simulatie starten
+
+```js
+  // run the renderer
+  Render.run(render);
+
+  // create runner
+  var runner = Runner.create();
+
+  // run the engine
+  Runner.run(runner, engine);
+```
+
+Als alle objecten eenmaal zijn toegevoegd aan onze simulatie, willen we de simulatie ook echt uitvoeren. Hiervoor gebruiken we een Matter `runner`. Deze functie houdt onder anderen bij hoeveel tijd er verstreken is, en roept constant de engine aan om de berekeningen uit te voeren. We voeren de renderer uit met `Render.run`, maken een runner aan met `Runner.create` en voeren deze vervolgens uit met `Runner.run`. 
+
+Onze simulatie is compleet en de engine neemt het verder over.
